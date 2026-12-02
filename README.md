@@ -15,6 +15,11 @@ Carla (the AI agent) can help you:
 - 📦 **Update stock** — Add or remove stock using deltas
 - ⚠️ **Get low-stock alerts** — Find products running low before they run out
 
+<div style="display: flex; gap: 12px; flex-wrap: wrap;">
+  <img src="assets/screenshot-carla.png" alt="Carla CLI demo" width="360">
+  <img src="assets/screenshot-swagger.png" alt="FastAPI Swagger documentation" width="360">
+</div>
+
 ## 🏗 Architecture
 
 ```text
