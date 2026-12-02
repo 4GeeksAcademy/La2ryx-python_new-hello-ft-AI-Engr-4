@@ -1,59 +1,192 @@
-# Python Hello
+# ☕ Inventory Agent — AI-Powered Coffee Shop Stock Assistant
 
-The most basic boilerplate to start a Python project at 4Geeks: start your very first Python project from scratch.
+An **AI-powered inventory management assistant** for a coffee shop supply business. The solution combines a **FastAPI REST API** with a **manually implemented AI agent loop** that uses tool calling to manage inventory through natural language conversations.
 
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/4GeeksAcademy/python-hello)
+> **Built entirely in pure Python** — no LangChain, no LlamaIndex, no AutoGen, no CrewAI.
 
-## Getting started
+---
 
-### Option 1: Codespaces or Dev Container (recommended)
+## 🎯 Overview
 
-Open this repository in GitHub Codespaces (or in VS Code with the Dev Containers extension). Everything is installed for you automatically:
+Carla (the AI agent) can help you:
 
-- Python 3.15
-- [uv](https://docs.astral.sh/uv/), the package and project manager
-- The 4Geeks Student extension and the Python extensions for VS Code
+- 📋 **View inventory** — See all products and current stock levels
+- ➕ **Add products** — Register new items with their quantities
+- 📦 **Update stock** — Add or remove stock using deltas
+- ⚠️ **Get low-stock alerts** — Find products running low before they run out
 
-### Option 2: Local setup
+## 🏗 Architecture
 
-Make sure you have Python 3.15 or newer installed. We strongly recommend [installing uv](https://docs.astral.sh/uv/getting-started/installation/), which can also install Python for you. Then run:
-
-```bash
-$ uv sync
+```text
+┌──────────────┐
+│    Carla     │
+│ CLI Requests │
+└──────┬───────┘
+       │
+       ▼
+┌──────────────┐
+│   AI Agent   │
+│  agent.py    │
+└──────┬───────┘
+       │ Tool Calls (HTTP)
+       ▼
+┌──────────────┐
+│ FastAPI API  │
+│   app.py     │
+└──────┬───────┘
+       │
+       ▼
+┌──────────────┐
+│ products.csv │
+└──────────────┘
 ```
 
-## What to do next?
+### Agent Loop
 
-Open the `main.py` file and start writing your code.
-
-Execute your code by typing the following command on your terminal:
-
-```bash
-$ uv run main.py
+```text
+Observe  →  Receive user input
+   ↓
+Think    →  Send history + tool defs to LLM
+   ↓
+Act      →  Execute selected tool
+   ↓
+Update   →  Inject tool result back into context
+   ↓
+Repeat   →  Continue until final response
 ```
 
-You can create and include as many Python files (a.k.a. modules) as you want using `import` statements.
+---
 
-### Installing packages
+## 🚀 Quick Start
 
-```bash
-$ uv add requests
-```
+### Prerequisites
 
-This adds the package to `pyproject.toml` and `uv.lock`, so anyone who clones your project gets the same versions with `uv sync`.
+- **Python 3.15+** and **[uv](https://docs.astral.sh/uv/)** (package manager)
+- An **OpenAI-compatible API key** (OpenAI, OpenRouter, GitHub Models, etc.)
 
-## Alternative: using pip
-
-If you prefer not to use uv, you can work with the standard `venv` and `pip` tools:
+### 1. Setup
 
 ```bash
-$ python3 -m venv .venv
-$ source .venv/bin/activate      # On Windows: .venv\Scripts\activate
-$ python3 main.py
+# Install dependencies
+uv sync
+
+# Set your API key
+echo 'OPENAI_API_KEY=sk-your-key-here' > .env
+
+# For non-OpenAI providers (e.g., OpenRouter), also set:
+echo 'OPENAI_BASE_URL=https://openrouter.ai/api/v1' >> .env
+echo 'OPENAI_MODEL=openai/gpt-4o-mini' >> .env
 ```
 
-To install a package, run `pip install requests`, and remember to add it to the `dependencies` list in `pyproject.toml` so your project keeps track of it.
+### 2. Start the API server
 
-### Contributors
+```bash
+uv run uvicorn api.app:app --reload
+```
 
-This template was built as part of the [4Geeks Python Resources](https://4geeks.com/technology/python) for learning at [4Geeks.com](https://4geeks.com) by [Alejandro Sanchez](https://twitter.com/alesanchezr) and [many other contributors](https://github.com/4GeeksAcademy/python-hello/graphs/contributors).
+### 3. Start Carla (in another terminal)
+
+```bash
+uv run python3 agent.py
+```
+
+### 4. Chat with Carla
+
+```
+╔══════════════════════════════════════════╗
+║  ☕  Carla — Coffee Shop Inventory        ║
+║       AI-Powered Stock Assistant          ║
+╚══════════════════════════════════════════╝
+
+Commands:  type your request, or 'exit' to quit.
+
+Carla > what's in stock?
+```
+
+---
+
+## 🔧 API Endpoints
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `GET` | `/inventory` | List all products |
+| `POST` | `/inventory` | Create a new product |
+| `PATCH` | `/inventory/{id}` | Update stock using delta |
+| `GET` | `/inventory/alerts?threshold=10` | Low-stock alerts |
+| `GET` | `/health` | Health check |
+
+### Example API calls
+
+```bash
+# List inventory
+curl http://localhost:8000/inventory
+
+# Add a product
+curl -X POST http://localhost:8000/inventory \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Oat Milk", "quantity": 25, "unit": "liters"}'
+
+# Update stock (+ restock / - sell)
+curl -X PATCH http://localhost:8000/inventory/1 \
+  -H "Content-Type: application/json" \
+  -d '{"delta": -5}'
+
+# Low-stock alerts
+curl "http://localhost:8000/inventory/alerts?threshold=5"
+```
+
+---
+
+## 🧪 Running Tests
+
+```bash
+# Start the API server first
+uv run uvicorn api.app:app --reload
+
+# In another terminal, run the test suite
+uv run python3 test_api.py
+```
+
+---
+
+## 📁 Project Structure
+
+```text
+inventory-agent/
+├── api/
+│   ├── app.py              # FastAPI REST API
+│   └── logger.py           # Conversation logging
+├── data/
+│   ├── products.csv         # Inventory storage (CSV)
+│   └── conversation_log.csv # Agent conversation log
+├── agent.py                 # AI agent with tool-calling loop
+├── test_api.py              # Automated test suite
+├── progress.md              # Project plan & checklist
+├── progress.py              # Progress tracker script
+├── .env                     # API key configuration
+├── pyproject.toml           # Project metadata & dependencies
+└── README.md                # This file
+```
+
+---
+
+## 🛠 Technical Details
+
+### Dependencies
+
+- **FastAPI** — REST API framework
+- **OpenAI Python SDK** — LLM chat completions with function calling
+- **Requests** — HTTP client for tool calls
+- **python-dotenv** — Environment variable management
+- **Uvicorn** — ASGI server
+
+### Data Persistence
+
+- Products are stored in `data/products.csv` with columns: `id`, `name`, `quantity`, `unit`
+- Conversations are append-only logged to `data/conversation_log.csv` with columns: `actor`, `message`, `tool_call`, `timestamp`
+
+### Error Handling
+
+- API returns proper HTTP status codes (200, 201, 400, 404, 422, 500)
+- Agent handles connection errors, missing products, and negative stock gracefully
+- Test suite covers edge cases (non-existent products, invalid types, missing fields)
